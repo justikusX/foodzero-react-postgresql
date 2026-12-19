@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import { initDatabase, pool } from './db/index.js';
+import { initDatabase, explainDbError, pool } from './db/index.js';
 import { loadUser } from './session.js';
 import authRoutes from './routes/auth.js';
 import menuRoutes from './routes/menu.js';
@@ -44,8 +44,8 @@ app.use((err, req, res, next) => {
 try {
   await initDatabase();
 } catch (err) {
-  console.error(`Не удалось подключиться к PostgreSQL (${err.message}).`);
-  console.error('Проверьте, что база запущена и DATABASE_URL в .env указан верно.');
+  console.error('Не удалось подключиться к PostgreSQL.');
+  for (const line of explainDbError(err)) console.error(line);
   process.exit(1);
 }
 

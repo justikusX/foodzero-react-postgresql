@@ -28,6 +28,17 @@ npm install
    psql -U postgres -c "CREATE DATABASE foodzero OWNER foodzero;"
    ```
 
+   Пароль пользователя `postgres` — тот, что вы задали при установке PostgreSQL.
+   Если PowerShell пишет, что `psql` не найден, укажите полный путь (номер версии может отличаться):
+
+   ```powershell
+   & "C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -c "CREATE USER foodzero WITH PASSWORD 'foodzero';"
+   & "C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -c "CREATE DATABASE foodzero OWNER foodzero;"
+   ```
+
+   Можно и не создавать отдельного пользователя: впишите в `.env` пользователя `postgres`
+   и его пароль — `DATABASE_URL=postgres://postgres:ВАШ_ПАРОЛЬ@localhost:5432/postgres`.
+
 4. Создайте файл настроек `.env` из примера:
 
 ```powershell
