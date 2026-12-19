@@ -15,38 +15,26 @@ npm install
 
 3. Запустите PostgreSQL — любым из двух способов.
 
-   **Через Docker** (проще всего): установите Docker Desktop и выполните
+   **Без Docker**: установите PostgreSQL (https://www.postgresql.org/download/ или `winget install PostgreSQL.PostgreSQL.16`)
+   и запомните пароль пользователя `postgres`, который задаёте при установке.
 
-   ```powershell
-   docker compose up -d
-   ```
+   **Через Docker**: установите Docker Desktop и выполните `docker compose up -d`
+   (пользователь `postgres`, пароль `postgres`).
 
-   **Без Docker**: установите PostgreSQL (https://www.postgresql.org/download/ или `winget install PostgreSQL.PostgreSQL.16`), затем создайте пользователя и базу:
+   Создавать базу и таблицы вручную не нужно — сервер делает это сам.
 
-   ```powershell
-   psql -U postgres -c "CREATE USER foodzero WITH PASSWORD 'foodzero';"
-   psql -U postgres -c "CREATE DATABASE foodzero OWNER foodzero;"
-   ```
-
-   Пароль пользователя `postgres` — тот, что вы задали при установке PostgreSQL.
-   Если PowerShell пишет, что `psql` не найден, укажите полный путь (номер версии может отличаться):
-
-   ```powershell
-   & "C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -c "CREATE USER foodzero WITH PASSWORD 'foodzero';"
-   & "C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -c "CREATE DATABASE foodzero OWNER foodzero;"
-   ```
-
-   Можно и не создавать отдельного пользователя: впишите в `.env` пользователя `postgres`
-   и его пароль — `DATABASE_URL=postgres://postgres:ВАШ_ПАРОЛЬ@localhost:5432/postgres`.
-
-4. Создайте файл настроек `.env` из примера:
+4. Создайте файл настроек `.env` из примера и впишите свой пароль `postgres`:
 
 ```powershell
 copy .env.example .env      # Windows
 # cp .env.example .env      # macOS / Linux
 ```
 
-   Если база у вас с другим логином, паролем или портом — поправьте `DATABASE_URL` в `.env`.
+```
+DATABASE_URL=postgres://postgres:ВАШ_ПАРОЛЬ@localhost:5432/foodzero
+```
+
+   При первом запуске сервер сам создаст базу `foodzero`, все таблицы и заполнит меню.
 
 5. Запустите сайт и сервер одной командой:
 
@@ -58,7 +46,7 @@ npm run dev
 
 Сайт откроется на http://localhost:3000, API работает на http://localhost:3001/api
 (Vite перенаправляет запросы `/api` на сервер). При первом запуске сервер сам создаёт
-таблицы и заполняет меню.
+базу `foodzero`, таблицы и заполняет меню.
 
 ## Продакшен
 
@@ -113,8 +101,8 @@ docker-compose.yml       PostgreSQL для разработки
 | `sessions`     | активные сессии; в cookie — токен, в базе — его SHA-256 |
 | `reservations` | бронирования (гостевые — без `user_id`)             |
 
-Все таблицы находятся в схеме `foodzero`, поэтому можно использовать базу, где уже есть
-таблицы других проектов (например, стандартную `postgres`) — они не пересекутся.
+База `foodzero` создаётся автоматически при запуске сервера, таблицы лежат в схеме `public`.
+В DBeaver или pgAdmin включите «Показать все базы данных», чтобы увидеть базу `foodzero`.
 
 Чтобы изменить меню, отредактируйте таблицы `categories` / `menu_items` (например, через `psql`
 или pgAdmin) — сайт сразу покажет изменения.

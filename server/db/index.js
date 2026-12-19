@@ -1,18 +1,18 @@
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 
-const { Pool } = pg;
+const { Pool, Client } = pg;
+
+// Если .env нет, подключаемся к локальному PostgreSQL пользователем postgres.
+const DEFAULT_URL = 'postgres://postgres:postgres@localhost:5432/foodzero';
 
 if (!process.env.DATABASE_URL) {
-  console.error('Не задана переменная DATABASE_URL. Скопируйте .env.example в .env и укажите строку подключения к PostgreSQL.');
-  process.exit(1);
+  console.warn(`DATABASE_URL не задан — используется ${DEFAULT_URL}. Чтобы указать свой пароль, скопируйте .env.example в .env.`);
 }
 
-// Таблицы сайта живут в своей схеме foodzero, а не в общей public.
-export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  options: '-c search_path=foodzero',
-});
+export const DATABASE_URL = process.env.DATABASE_URL || DEFAULT_URL;
+
+export const pool = new Pool({ connectionString: DATABASE_URL });
 
 export const query = (text, params) => pool.query(text, params);
 
@@ -34,8 +34,30 @@ export async function transaction(fn) {
 
 const sqlFile = (name) => readFile(new URL(`./${name}`, import.meta.url), 'utf8');
 
-// Создать таблицы (если их ещё нет) и заполнить меню начальными данными.
+// Создать базу данных из DATABASE_URL, если её ещё нет.
+// Для этого подключаемся к служебной базе postgres на том же сервере.
+async function ensureDatabase() {
+  const url = new URL(DATABASE_URL);
+  const database = decodeURIComponent(url.pathname.slice(1)) || 'postgres';
+  if (database === 'postgres') return;
+
+  url.pathname = '/postgres';
+  const client = new Client({ connectionString: url.toString() });
+  await client.connect();
+  try {
+    const found = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [database]);
+    if (found.rowCount === 0) {
+      await client.query(`CREATE DATABASE "${database.replaceAll('"', '""')}"`);
+      console.log(`База данных "${database}" создана.`);
+    }
+  } finally {
+    await client.end();
+  }
+}
+
+// Создать базу, таблицы (если их ещё нет) и заполнить меню начальными данными.
 export async function initDatabase() {
+  await ensureDatabase();
   const [schema, seed] = await Promise.all([sqlFile('schema.sql'), sqlFile('seed.sql')]);
   await transaction(async (client) => {
     await client.query(schema);
@@ -46,44 +68,42 @@ export async function initDatabase() {
 // Понятное объяснение частых ошибок подключения (сообщения PostgreSQL на русской Windows
 // приходят в другой кодировке и выглядят как «кракозябры», поэтому ориентируемся на код ошибки).
 export function explainDbError(err) {
-  let user = 'foodzero';
+  let user = 'postgres';
   let database = 'foodzero';
   try {
-    const url = new URL(process.env.DATABASE_URL);
+    const url = new URL(DATABASE_URL);
     user = decodeURIComponent(url.username) || user;
     database = decodeURIComponent(url.pathname.slice(1)) || database;
   } catch {
     // некорректный DATABASE_URL — оставим значения по умолчанию
   }
 
-  const createHint = [
-    'Создайте пользователя и базу (пароль postgres — тот, что задавали при установке PostgreSQL):',
-    '  psql -U postgres -c "CREATE USER foodzero WITH PASSWORD \'foodzero\';"',
-    '  psql -U postgres -c "CREATE DATABASE foodzero OWNER foodzero;"',
-    'Если команда psql не найдена (Windows), укажите полный путь, например:',
-    '  & "C:\\Program Files\\PostgreSQL\\16\\bin\\psql.exe" -U postgres -c "..."',
-    'Или впишите в .env своего пользователя: DATABASE_URL=postgres://postgres:ВАШ_ПАРОЛЬ@localhost:5432/postgres',
+  const envHint = [
+    'Проверьте DATABASE_URL в файле .env (скопируйте .env.example в .env, если его нет):',
+    '  DATABASE_URL=postgres://postgres:ВАШ_ПАРОЛЬ@localhost:5432/foodzero',
+    'Пароль — тот, что задавали для пользователя postgres при установке PostgreSQL.',
+    'Базу и таблицы сервер создаст сам.',
   ];
 
   switch (err.code) {
     case '28P01':
     case '28000':
-      return [`PostgreSQL отклонил вход пользователя "${user}": такого пользователя нет или пароль неверный.`, ...createHint];
+      return [`PostgreSQL отклонил вход пользователя "${user}": такого пользователя нет или пароль неверный.`, ...envHint];
     case '3D000':
-      return [`В PostgreSQL нет базы данных "${database}".`, ...createHint];
+      return [`В PostgreSQL нет базы данных "${database}", и создать её не получилось.`, ...envHint];
     case '42501':
       return [
-        `У пользователя "${user}" нет прав создавать таблицы в базе "${database}".`,
-        `Сделайте его владельцем базы: psql -U postgres -c "ALTER DATABASE ${database} OWNER TO ${user};"`,
+        `У пользователя "${user}" нет прав создать базу "${database}" или таблицы в ней.`,
+        'Укажите в DATABASE_URL пользователя postgres или выдайте права: ALTER USER имя CREATEDB;',
       ];
     case 'ECONNREFUSED':
       return [
         'PostgreSQL не отвечает: сервер базы не запущен или слушает другой порт.',
-        'Запустите базу (docker compose up -d или службу postgresql-x64-NN в «Службах» Windows) и проверьте порт в DATABASE_URL.',
+        'Запустите базу (службу postgresql-x64-NN в «Службах» Windows или docker compose up -d) и проверьте порт в DATABASE_URL.',
       ];
     case 'ENOTFOUND':
       return ['Не найден хост базы данных из DATABASE_URL. Для локальной базы используйте localhost.'];
     default:
-      return [`Ошибка: ${err.message}`, 'Проверьте, что база запущена и DATABASE_URL в .env указан верно.'];
+      return [`Ошибка: ${err.message}`, ...envHint];
   }
 }
