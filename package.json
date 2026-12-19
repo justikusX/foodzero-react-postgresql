@@ -1,21 +1,33 @@
 {
   "name": "foodzero",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "FoodZero — сайт ресторана на React",
+  "description": "FoodZero — сайт ресторана на React + Express + PostgreSQL",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "node --watch --env-file-if-exists=.env server/index.js",
+    "dev:web": "vite",
+    "db:init": "node --env-file-if-exists=.env server/db/init.js",
     "build": "vite build",
+    "start": "node --env-file-if-exists=.env server/index.js",
     "preview": "vite preview"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.0.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.0.0",
+    "concurrently": "^9.2.5",
     "vite": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=22.9"
   }
 }

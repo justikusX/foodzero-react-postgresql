@@ -1,15 +1,19 @@
 import PageHero from '../components/PageHero.js';
-import { getMenuGroups, formatPrice } from '../data/menu.js';
+import Status from '../components/Status.js';
+import { api } from '../lib/api.js';
+import { useApi } from '../lib/useApi.js';
+import { formatPrice } from '../lib/format.js';
 
 export default function Menu() {
-  const groups = getMenuGroups();
+  const { data: groups, loading, error } = useApi(api.menu);
 
   return (
     <>
       <PageHero title="Our Menu" subtitle="Seasonal dishes cooked from fresh local ingredients" />
       <section className="section">
         <div className="container">
-          {groups.map(({ category, items }) => (
+          <Status loading={loading} error={error} />
+          {groups?.map(({ category, items }) => (
             <div className="menu-cat" key={category}>
               <h2>{category}</h2>
               <div className="menu-list">

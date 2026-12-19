@@ -1,4 +1,4 @@
-import { formatPrice } from '../data/menu.js';
+import { formatPrice } from '../lib/format.js';
 
 export default function DishCard({ item }) {
   return (

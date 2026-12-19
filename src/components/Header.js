@@ -10,8 +10,8 @@ export default function Header() {
 
   useEffect(() => setOpen(false), [pathname]);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout().catch(() => {});
     navigate('/');
   };
 

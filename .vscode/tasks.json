@@ -8,7 +8,13 @@
       "problemMatcher": []
     },
     {
-      "label": "FoodZero: запустить сайт",
+      "label": "FoodZero: запустить PostgreSQL (Docker)",
+      "type": "shell",
+      "command": "docker compose up -d",
+      "problemMatcher": []
+    },
+    {
+      "label": "FoodZero: запустить сайт и сервер",
       "type": "shell",
       "command": "npm run dev",
       "isBackground": true,

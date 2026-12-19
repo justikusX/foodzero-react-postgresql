@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
+import Status from '../components/Status.js';
 import { useAuth } from '../context/AuthContext.js';
-import { getReservationsByUser } from '../lib/storage.js';
+import { api } from '../lib/api.js';
+import { useApi } from '../lib/useApi.js';
 
 export default function Profile() {
   const { user } = useAuth();
-  const reservations = getReservationsByUser(user.id);
+  const { data: reservations, loading, error } = useApi(api.myReservations, [user.id]);
 
   return (
     <>
@@ -24,7 +26,8 @@ export default function Profile() {
             <h2>My reservations</h2>
             <Link to="/reservation" className="btn btn-dark btn-sm">New reservation</Link>
           </div>
-          {!reservations.length ? (
+          <Status loading={loading} error={error} />
+          {!reservations ? null : !reservations.length ? (
             <p className="muted">You have no reservations yet.</p>
           ) : (
             <div className="table-wrap">

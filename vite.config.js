@@ -17,5 +17,9 @@ export default defineConfig({
   server: {
     port: 3000,
     open: true,
+    // Запросы /api уходят на сервер Express (server/index.js), который работает с PostgreSQL
+    proxy: {
+      '/api': 'http://localhost:3001',
+    },
   },
 });

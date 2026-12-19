@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import DishCard from '../components/DishCard.js';
-import { getFeatured } from '../data/menu.js';
+import Status from '../components/Status.js';
+import { api } from '../lib/api.js';
+import { useApi } from '../lib/useApi.js';
 
 const FEATURES = [
   { icon: '🌿', title: 'Fresh ingredients', text: 'Delivered every morning from farms around the city.' },
@@ -9,7 +11,7 @@ const FEATURES = [
 ];
 
 export default function Home() {
-  const featured = getFeatured();
+  const { data: featured, loading, error } = useApi(() => api.featured(4));
 
   return (
     <>
@@ -54,9 +56,12 @@ export default function Home() {
             <p className="eyebrow">Chef recommends</p>
             <h2>Our popular dishes</h2>
           </div>
-          <div className="dish-grid">
-            {featured.map((item) => <DishCard key={item.id} item={item} />)}
-          </div>
+          <Status loading={loading} error={error} />
+          {featured && (
+            <div className="dish-grid">
+              {featured.map((item) => <DishCard key={item.id} item={item} />)}
+            </div>
+          )}
           <div className="center"><Link to="/menu" className="btn btn-dark">View full menu</Link></div>
         </div>
       </section>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Header from './components/Header.js';
 import Footer from './components/Footer.js';
@@ -24,8 +24,9 @@ const TITLES = {
 };
 
 function RequireAuth({ children }) {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const location = useLocation();
+  if (!ready) return null;
   if (!user) {
     return (
       <Navigate
@@ -38,9 +39,17 @@ function RequireAuth({ children }) {
   return children;
 }
 
+// Страницы входа/регистрации — только для гостей. Перенаправляем лишь тех, кто уже был
+// залогинен при открытии страницы: после успешной отправки формы она сама делает navigate().
 function GuestOnly({ children }) {
+  const { ready } = useAuth();
+  return ready ? <GuestGate>{children}</GuestGate> : null;
+}
+
+function GuestGate({ children }) {
   const { user } = useAuth();
-  return user ? <Navigate to="/profile" replace /> : children;
+  const [wasLoggedIn] = useState(() => Boolean(user));
+  return wasLoggedIn ? <Navigate to="/profile" replace /> : children;
 }
 
 export default function App() {

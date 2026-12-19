@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ErrorList from '../components/ErrorList.js';
 import { useAuth } from '../context/AuthContext.js';
-import { findUserByEmail } from '../lib/storage.js';
-import { EMAIL_RE } from '../lib/validation.js';
+import { validateRegistration } from '../lib/validation.js';
 
 export default function Register() {
   const { register } = useAuth();
@@ -18,18 +17,18 @@ export default function Register() {
     e.preventDefault();
     const name = form.name.trim();
     const email = form.email.trim().toLowerCase();
-    const errs = [];
-    if (!name || name.length > 100) errs.push('Укажите имя');
-    if (!EMAIL_RE.test(email)) errs.push('Укажите корректный email');
-    if (form.password.length < 8) errs.push('Пароль — минимум 8 символов');
-    if (form.password !== form.password2) errs.push('Пароли не совпадают');
-    if (!errs.length && findUserByEmail(email)) errs.push('Пользователь с таким email уже есть');
+    const errs = validateRegistration({ name, email, password: form.password, password2: form.password2 });
     setErrors(errs);
     if (errs.length) return;
 
     setBusy(true);
-    await register({ name, email, password: form.password });
-    navigate('/profile', { state: { flash: { type: 'success', text: `Добро пожаловать, ${name}!` } } });
+    try {
+      await register({ name, email, password: form.password });
+      navigate('/profile', { state: { flash: { type: 'success', text: `Добро пожаловать, ${name}!` } } });
+    } catch (err) {
+      setErrors(err.errors || [err.message]);
+      setBusy(false);
+    }
   };
 
   return (
@@ -48,7 +47,7 @@ export default function Register() {
             <input name="email" type="email" required autoComplete="email" value={form.email} onChange={update('email')} />
           </label>
           <label>Password
-            <input name="password" type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={update('password')} />
+            <input name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={form.password} onChange={update('password')} />
           </label>
           <label>Repeat password
             <input name="password2" type="password" required minLength={8} autoComplete="new-password" value={form.password2} onChange={update('password2')} />
