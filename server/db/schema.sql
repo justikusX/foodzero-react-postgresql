@@ -1,5 +1,9 @@
 -- Схема базы данных FoodZero (PostgreSQL).
 -- Скрипт идемпотентный: его можно запускать повторно, существующие данные не теряются.
+-- Все таблицы лежат в отдельной схеме foodzero (search_path задаётся в server/db/index.js),
+-- поэтому не конфликтуют с одноимёнными таблицами других проектов в той же базе.
+
+CREATE SCHEMA IF NOT EXISTS foodzero;
 
 CREATE TABLE IF NOT EXISTS categories (
   id         SERIAL PRIMARY KEY,

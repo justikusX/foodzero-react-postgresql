@@ -8,7 +8,11 @@ if (!process.env.DATABASE_URL) {
   process.exit(1);
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// Таблицы сайта живут в своей схеме foodzero, а не в общей public.
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  options: '-c search_path=foodzero',
+});
 
 export const query = (text, params) => pool.query(text, params);
 
